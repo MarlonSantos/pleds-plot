@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>DAAT/PLEDS - Dashboard Exemplo - Rascunho</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+            background-color: #121212; 
+            color: #e0e0e0; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            padding: 20px;
+            margin: 0;
+        }
+
+        h2 { color: #ffffff; margin-bottom: 20px; font-weight: 300; letter-spacing: 1px; }
+
+        /* Container de Controles */
+        .controls {
+            background: #1e1e1e;
+            padding: 10px 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border: 1px solid #333;
+        }
+
+        /* Estilo do Switch Moderno */
+        .switch { position: relative; display: inline-block; width: 40px; height: 22px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { 
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #444; transition: .4s; border-radius: 34px;
+        }
+        input:checked + .slider { background-color: #00E5FF; }
+        .slider:before {
+            position: absolute; content: ""; height: 16px; width: 16px;
+            left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%;
+        }
+        input:checked + .slider:before { transform: translateX(18px); }
+
+        canvas { 
+            background-color: #1e1e1e; 
+            border: 1px solid #333; 
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6); 
+            cursor: crosshair;
+            width: 800px; 
+            height: 600px; 
+        }
+
+        .instructions { color: #777; font-size: 0.85em; margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+    <h2>Monitor de Espectro Direcional</h2>
+
+    <div class="controls">
+        <label class="switch">
+            <input type="checkbox" id="ghostToggle" checked>
+            <span class="slider"></span>
+        </label>
+        <span>Espectro Fantasma (ON/OFF)</span>
+    </div>
+
+    <canvas id="daatCanvas"></canvas>
+    
+    <p class="instructions">Passe o mouse sobre as ondas para ver detalhes dos picos de energia.</p>
+
+    <script type="text/javascript" src="daat.js"></script>
+    
+    <script>
+        let plot; 
+
+        const baseDeDados = [
+            { 
+                data: '1992-07-02T12:00:00', 
+                vento: 25,
+                dir: 180, // Direção principal para o Tooltip simplificado
+                hs: 80,   // Altura principal
+                tp: 14.5, // Período principal
+                particoes: [
+                    { dir: 180, hs: 80, tp: 14.5, primary: true }, // Pico Real
+                    { dir: 45,  hs: 35, tp: 6.0,  primary: false } // Eco Fantasma
+                ]
+            },
+            { 
+                data: '1992-07-05T00:00:00', 
+                vento: 12,
+                dir: 210, hs: 110, tp: 12.0,
+                particoes: [
+                    { dir: 210, hs: 110, tp: 12.0, primary: true },
+                    { dir: 330, hs: 20,  tp: 4.0,  primary: false }
+                ]
+            },
+            { 
+                data: '1992-07-08T18:00:00', 
+                vento: 8,
+                dir: 45, hs: 40, tp: 7.5,
+                particoes: [
+                    { dir: 45, hs: 40, tp: 7.5, primary: true }
+                ]
+            }
+        ];
+
+        window.onload = function() {
+            // 2. Inicializa a Biblioteca (Data Início, Data Fim)
+            plot = new DaatLib('daatCanvas', '1992-07-01', '1992-07-10');
+
+            // 3. Função de Renderização Centralizada
+            function render() {
+                // Limpa e prepara o fundo escuro
+                plot.ctx.fillStyle = "#1e1e1e"; 
+                plot.ctx.fillRect(0, 0, plot.width, plot.height);
+                
+                plot.drawGrid();
+                plot.drawLegend();
+                plot.drawWindLegend();
+
+                baseDeDados.forEach(item => {
+                    // Passamos o array de partições para o plotWaveEvent
+                    plot.plotWaveEvent(item.data, item.particoes, item.vento);
+                    
+                    // Desenha o vento (Sempre sólido)
+                    plot.drawWind(item.data, item.dir, item.vento, 'pizza');
+                });
+            }
+
+            // 4. Configura o Evento do Switch
+            document.getElementById('ghostToggle').addEventListener('change', function(e) {
+                plot.showGhostSpectrum = e.target.checked;
+                render(); 
+            });
+
+            // 5. Ativa a Interatividade (Tooltip)
+            plot.addInteractivity(baseDeDados, render);
+
+           
+            render();
+        };
+    </script>
+</body>
+</html>
